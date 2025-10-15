@@ -1,0 +1,20 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  pool: 10
+  username: <%= ENV.fetch("PGUSER","user") %>
+  password: <%= ENV.fetch("PGPASSWORD","password") %>
+  host:     <%= ENV.fetch("PGHOST","postgres_vector") %>
+  port:     <%= ENV.fetch("PGPORT","5432") %>
+  database: <%= ENV.fetch("PGDATABASE","rag_db") %>
+  schema_search_path: "public,dbaasinv"
+
+development:
+  <<: *default
+
+test:
+  <<: *default
+  database: <%= ENV.fetch("PGDATABASE","rag_db_test") %>
+
+production:
+  <<: *default

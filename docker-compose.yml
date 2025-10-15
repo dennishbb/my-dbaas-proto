@@ -1,0 +1,26 @@
+version: "3.9"
+networks:
+  dbaas_net:
+    external: true
+
+services:
+  api:
+    build: ./dbaas_inv_api
+    networks: [dbaas_net]
+    environment:
+      PGHOST: postgres_vector
+      PGPORT: "5432"
+      PGUSER: user
+      PGPASSWORD: password
+      PGDATABASE: rag_db
+      CORS_ORIGINS: http://localhost:5173
+    command: bash -lc "bundle install && bundle exec rails db:migrate && bundle exec rails s -b 0.0.0.0 -p 3000"
+    ports: ["3000:3000"]
+
+  web:
+    build: ./dbaas-inv-ui
+    networks: [dbaas_net]
+    environment:
+      VITE_API_URL: http://localhost:3000
+    ports: ["5173:5173"]
+    depends_on: [api]

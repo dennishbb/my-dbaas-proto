@@ -1,0 +1,15 @@
+# node / vite
+dbaas-inv-ui/node_modules/
+dbaas-inv-ui/dist/
+
+# rails
+dbaas_inv_api/log/
+dbaas_inv_api/tmp/
+dbaas_inv_api/vendor/
+dbaas_inv_api/.bundle/
+dbaas_inv_api/storage/
+dbaas_inv_api/config/master.key
+
+# env files
+.env
+.env.*
