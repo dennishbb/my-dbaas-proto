@@ -1,0 +1,51 @@
+# build image
+docker build -t dbaas_api ./dbaas_inv_api
+
+# run API and wire it to the DB container
+docker rm -f dbaas_api 2>/dev/null || true
+docker run -d --name dbaas_api --network dbaas_net \
+  -e PGHOST=postgres_vector \
+  -e PGPORT=5432 \
+  -e PGUSER=user \
+  -e PGPASSWORD=password \
+  -e PGDATABASE=rag_db \
+  -e CORS_ORIGINS=http://localhost:5173 \
+  -p 3000:3000 dbaas_api
+
+# watch until you see "Listening on 0.0.0.0:3000"
+docker logs -f dbaas_api
+
+
+cd ~/projects/my-dbaas-proto/dbaas-inv-ui
+
+docker run --rm -it --name dbaas_ui --network dbaas_net \
+  -e VITE_API_URL=http://localhost:3000 \
+  -p 5173:5173 \
+  -v "$PWD":/app -w /app node:20 bash -lc \
+  "npm i && npm run dev -- --host 0.0.0.0"
+
+
+# plain term
+curl "http://localhost:3000/api/v1/search?q=postgres&limit=5" | jq
+
+# phrase + minus term
+curl "http://localhost:3000/api/v1/search?q=%22db.m6g.large%22%20postgres%20-dev&limit=5" | jq
+
+
+docker exec -i postgres_vector psql -U user -d rag_db <<'SQL'
+CREATE SCHEMA IF NOT EXISTS dbaasinv;
+CREATE TABLE IF NOT EXISTS dbaasinv.db_inventory (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  resource_name text NOT NULL,
+  environment text NOT NULL,
+  provider text NOT NULL,
+  resource_type text NOT NULL,
+  app_name text,
+  attributes jsonb DEFAULT '{}'::jsonb NOT NULL,
+  last_updated timestamptz,
+  deleted boolean DEFAULT false
+);
+-- extensions + FTS bits will be added by the Rails migration at container startup
+SQL
+
+docker exec -it postgres_vector psql -U user -d rag_db -c "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
